@@ -126,13 +126,15 @@ conda 失败时脚本会自动回退到 Homebrew 的 `python@3.12` 建 venv。
 “pdf2zh”无法打开，因为 Apple 无法检查其是否包含恶意软件。
 ```
 
-解决（任选）：
+解决：
 
 ```bash
-# 方式一：移除隔离属性
+# 方式一（推荐，所有版本通用）：移除隔离属性
 xattr -dr com.apple.quarantine /Applications/pdf2zh.app
-
-# 方式二：右键点 App →「打开」→ 再点「打开」
 ```
+
+方式二（GUI）：打开一次 App → 弹窗点「完成」→ 系统设置 → 隐私与安全性 → 安全性 → **仍要打开** → 再次确认。
+
+> macOS 15 Sequoia 起，**右键 →「打开」已经不能绕过 Gatekeeper**（Apple 官方说明：<https://developer.apple.com/news/?id=saqachfa>），必须走系统设置或 `xattr`。
 
 自己用 `make install` 编译安装的 App 没有 quarantine 标记，不受影响。要给其他人分发时，正规做法是 Apple Developer ID 签名 + `notarytool` 公证（需付费账号）。

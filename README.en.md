@@ -76,7 +76,7 @@ Uninstall:
 ## Usage
 
 > **Downloaded the DMG from GitHub and macOS refuses to open it?** The app is ad-hoc signed and not notarized, so a browser download carries the quarantine flag and Gatekeeper blocks it.
-> Fix: right-click `pdf2zh.app` → Open, or run:
+> Since macOS 15, Control-click → Open no longer works. Either try to open it once, click **Done**, then go to **System Settings → Privacy & Security → Open Anyway**, or run:
 > ```bash
 > xattr -dr com.apple.quarantine /Applications/pdf2zh.app
 > ```
@@ -163,6 +163,19 @@ make dmg          # → dist/pdf2zh-1.9.11.dmg
 ```
 
 The DMG contains the app shell only. Target machines still need `make install` (or the offline environment package below).
+
+### Do I need code signing / notarization for GitHub?
+
+**GitHub has no such requirement.** It depends on how you distribute:
+
+| Channel | Developer ID + notarization? | First launch for users |
+|---|---|---|
+| Source only (`git clone` + `make install`) | No | Built locally, no quarantine, double-click works |
+| Prebuilt `.dmg` / `.app` on Releases (current state) | No, ad-hoc signing is enough | One-time "Open Anyway" or `xattr` |
+| Public/enterprise distribution with zero prompts | Recommended | No prompt at all |
+
+Notarization costs: Apple Developer Program **$99/year**, a Developer ID Application certificate, hardened runtime + timestamp, `xcrun notarytool submit --wait`, then `xcrun stapler staple`.
+Certificates and Apple ID credentials are private, so this repo ships **no notarization pipeline** (you can add one in CI with secrets).
 
 A truly standalone build would have to embed the Python interpreter, site-packages, and models inside the bundle and handle signing/notarization — out of scope here.
 

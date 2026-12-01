@@ -76,10 +76,8 @@ DEST=~/Applications make app   # 装到用户目录
 ## 使用
 
 > **从 GitHub 下载 DMG 安装后打不开？** 本项目是 ad-hoc 签名、未做 Apple 公证，浏览器下载会带上 quarantine 标记，Gatekeeper 会提示「无法打开」。
-> 解决：右键点 `pdf2zh.app` →「打开」，或执行
-> ```bash
-> xattr -dr com.apple.quarantine /Applications/pdf2zh.app
-> ```
+> macOS 15 起右键「打开」已不再能绕过，需要：打开一次 App → 弹窗点「完成」→ 系统设置 → 隐私与安全性 → 安全性 → **仍要打开**；
+> 或者直接执行 `xattr -dr com.apple.quarantine /Applications/pdf2zh.app`。
 > 自己 `make install` 编译出来的 App 没有这个标记，不受影响。
 
 ### 图形界面
@@ -170,6 +168,19 @@ pdf2zh-1.9.11.dmg
 ```
 
 > DMG 里只有 App 外壳。目标机器仍需 `make install` 准备 Python 环境，或使用下节的离线环境包。
+
+### 签名与公证（要不要买 Apple 开发者账号？）
+
+**GitHub 本身没有签名/公证要求**，取决于你怎么分发：
+
+| 分发方式 | 需要 Developer ID + 公证？ | 用户首次打开 |
+|---|---|---|
+| 只发源码，用户 `git clone` + `make install` | 不需要 | 本地编译无 quarantine，双击即用 |
+| Releases 里提供 `.dmg` / `.app`（本项目当前状态） | 不需要，ad-hoc 签名即可 | 需放行一次（系统设置 → 仍要打开，或 `xattr`） |
+| 面向公众/企业正式分发，要求零提示 | 建议做 | 双击无任何提示 |
+
+公证的成本与流程：Apple Developer Program **$99/年** → 申请 Developer ID Application 证书 → 开启 Hardened Runtime 与时间戳签名 → `xcrun notarytool submit --wait` → `xcrun stapler staple`。
+证书、Apple ID、专用密码属于私密凭据，不适合放在公开仓库的默认脚本里，因此本仓库**没有内置公证流水线**（可自行在 CI 里用 secrets 实现）。
 > 想做成「拷贝即用、自带运行时」的完全独立发行版，需要把 Python 解释器和 site-packages 一起塞进 App 并处理签名，非本仓库范围（见「已知限制」）。
 
 ## 离线环境
