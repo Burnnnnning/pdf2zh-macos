@@ -1,0 +1,17 @@
+# 构建产物
+build/
+dist/
+
+# macOS
+.DS_Store
+._*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# 离线环境包（体积过大，禁止入库）
+*.tar.zst
+*.tar.gz

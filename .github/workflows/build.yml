@@ -1,0 +1,39 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  app:
+    name: 编译 pdf2zh.app
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 脚本语法检查
+        run: |
+          for f in scripts/*.sh; do
+            echo "check $f"
+            bash -n "$f"
+          done
+
+      - name: 编译 App（本机架构）
+        run: DEST="$RUNNER_TEMP/Applications" ./scripts/build-app.sh
+
+      - name: 校验产物
+        run: |
+          APP="$RUNNER_TEMP/Applications/pdf2zh.app"
+          test -x "$APP/Contents/MacOS/pdf2zh"
+          codesign -dv "$APP" 2>&1 | head -5
+          file "$APP/Contents/MacOS/pdf2zh"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist"
+
+      - name: 上传 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf2zh.app
+          path: ${{ runner.temp }}/Applications/pdf2zh.app
+          if-no-files-found: error

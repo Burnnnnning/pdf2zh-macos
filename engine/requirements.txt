@@ -1,0 +1,13 @@
+# pdf2zh-macos 直接依赖
+# 版本为 macOS arm64 + Python 3.12 实测基线（2026-12）
+
+pdf2zh==1.9.11
+babeldoc==0.2.33
+
+# —— 必须锁死的传递依赖 ——
+# 这两个包的新版本删除了旧 API，会让 `import pdf2zh` 直接崩：
+#   tencentcloud-sdk-python-tmt 3.1.x 移除了 TextTranslateRequest
+#   bitstring 5.x 移除了 BitStream（BabelDOC 依赖）
+# 请勿升级，详见 docs/troubleshooting.md
+tencentcloud-sdk-python-tmt==3.0.1209
+bitstring==4.4.0
