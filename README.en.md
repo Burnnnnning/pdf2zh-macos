@@ -47,6 +47,12 @@ make install      # Python 3.12 env + dependencies + build & install the app
 
 `/Applications/pdf2zh.app` appears when done. Logs: `~/Library/Logs/pdf2zh/pdf2zh.log`.
 
+Behind a slow network, point pip at a mirror (the installer honours `PIP_INDEX_URL`):
+
+```bash
+PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple make install
+```
+
 App only (environment already exists):
 
 ```bash

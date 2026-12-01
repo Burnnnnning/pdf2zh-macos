@@ -47,6 +47,12 @@ make install          # = 建 Python 3.12 环境 + 装依赖 + 编译并安装 A
 
 装完 `/Applications/pdf2zh.app` 就会出现，双击即可。日志在 `~/Library/Logs/pdf2zh/pdf2zh.log`。
 
+国内网络拉 PyPI 较慢，可以换镜像（脚本支持 `PIP_INDEX_URL`）：
+
+```bash
+PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple make install
+```
+
 只要 App 不要环境（已有 `~/.venvs/pdf2zh`）：
 
 ```bash
