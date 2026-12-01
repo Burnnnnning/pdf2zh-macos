@@ -53,6 +53,12 @@ Behind a slow network, point pip at a mirror (the installer honours `PIP_INDEX_U
 PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple make install
 ```
 
+For a byte-for-byte reproducible set of transitive dependencies, use the full lock file:
+
+```bash
+./scripts/install.sh --lock     # engine/requirements.lock.txt, macOS arm64 + Python 3.12
+```
+
 App only (environment already exists):
 
 ```bash

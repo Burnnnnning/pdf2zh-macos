@@ -53,6 +53,12 @@ make install          # = 建 Python 3.12 环境 + 装依赖 + 编译并安装 A
 PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple make install
 ```
 
+需要**精确复现**（连传递依赖版本都一致）时用完整锁文件：
+
+```bash
+./scripts/install.sh --lock     # engine/requirements.lock.txt，针对 macOS arm64 + Python 3.12
+```
+
 只要 App 不要环境（已有 `~/.venvs/pdf2zh`）：
 
 ```bash
