@@ -63,6 +63,13 @@ DEST=~/Applications make app   # 装到用户目录
 
 ## 使用
 
+> **从 GitHub 下载 DMG 安装后打不开？** 本项目是 ad-hoc 签名、未做 Apple 公证，浏览器下载会带上 quarantine 标记，Gatekeeper 会提示「无法打开」。
+> 解决：右键点 `pdf2zh.app` →「打开」，或执行
+> ```bash
+> xattr -dr com.apple.quarantine /Applications/pdf2zh.app
+> ```
+> 自己 `make install` 编译出来的 App 没有这个标记，不受影响。
+
 ### 图形界面
 
 双击 App → 浏览器打开 <http://localhost:7860> → 选文件、选语言和翻译服务 → 开始翻译。
@@ -155,7 +162,7 @@ pdf2zh-1.9.11.dmg
 ## 离线环境
 
 ```bash
-make env-export   # → dist/pdf2zh-env-macos-arm64-py312.tar.zst（约 300–400 MB，已被 .gitignore 忽略）
+make env-export   # → dist/pdf2zh-env-macos-arm64-py312.tar.zst（约 265 MB，已被 .gitignore 忽略）
 make env-import   # 在另一台同架构 Mac 上恢复到 ~/.venvs/pdf2zh
 ```
 
@@ -191,7 +198,7 @@ make env-import   # 在另一台同架构 Mac 上恢复到 ~/.venvs/pdf2zh
 | App 冷启动到界面可用 | 约 5 秒（模型已缓存） |
 | 1 页英文 PDF 翻译 | 约 12 秒（bing 免费服务） |
 | App 退出后端口释放 | 立即释放，无残留进程 |
-| 环境体积 | 1.0 GB（压缩后 273 MB） |
+| 环境体积 | 1.0 GB（压缩后 265 MB） |
 
 ## 致谢
 

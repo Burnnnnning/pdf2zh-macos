@@ -63,6 +63,13 @@ Uninstall:
 
 ## Usage
 
+> **Downloaded the DMG from GitHub and macOS refuses to open it?** The app is ad-hoc signed and not notarized, so a browser download carries the quarantine flag and Gatekeeper blocks it.
+> Fix: right-click `pdf2zh.app` → Open, or run:
+> ```bash
+> xattr -dr com.apple.quarantine /Applications/pdf2zh.app
+> ```
+> Apps you build yourself with `make install` have no quarantine flag.
+
 ### GUI
 
 Double-click the app → browser opens <http://localhost:7860> → pick a file, languages, and translation service.
@@ -185,7 +192,7 @@ See [docs/troubleshooting.md](docs/troubleshooting.md) (Chinese): duplicate tabs
 | Cold start to usable UI | ~5 s (models cached) |
 | One-page EN→ZH translation | ~12 s (bing) |
 | Port release after quit | immediate, no orphan process |
-| Environment size | 1.0 GB (273 MB compressed here; 265 MB in the repo's export) |
+| Environment size | 1.0 GB (265 MB compressed) |
 
 ## Credits
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 导出可离线复用的 Python 环境包（默认 dist/pdf2zh-env-<arch>-py312.tar.zst）
 #
-# 注意：这类包体积约 300–400 MB，**不要提交到 GitHub**（单文件上限 100 MB）。
+# 注意：这类包体积约 265 MB，**不要提交到 GitHub**（单文件上限 100 MB）。
 # 它只适合本机备份或内网分发。
 set -euo pipefail
 

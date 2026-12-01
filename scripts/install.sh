@@ -42,21 +42,58 @@ else
     return 1
   }
 
-  if CONDA_BIN="$(find_conda)"; then
-    log "用 conda 创建 Python $PY_VER 环境 → $ENV_DIR"
+  # 默认走社区频道 conda-forge：Anaconda 官方频道在新版 conda 下要求先接受服务条款，
+  # 非交互环境会直接失败。需要官方频道时用 CONDA_CHANNEL_ARGS 覆盖。
+  CHANNEL_ARGS="${CONDA_CHANNEL_ARGS:--c conda-forge --override-channels}"
+
+  conda_install() {
+    local clog
+    clog="$(mktemp -t pdf2zh-conda)"
     # shellcheck disable=SC2086
-    "$CONDA_BIN" create -y -p "$ENV_DIR" "python=$PY_VER" ${CONDA_CHANNEL_ARGS:-}
-  elif command -v brew >/dev/null 2>&1; then
+    if "$CONDA_BIN" create -y -p "$ENV_DIR" "python=$PY_VER" $CHANNEL_ARGS >"$clog" 2>&1; then
+      rm -f "$clog"
+      return 0
+    fi
+    if grep -qi "Terms of Service" "$clog"; then
+      warn "conda 官方频道需要先接受 Anaconda 服务条款，非交互环境无法自动处理。"
+      warn "  方案 A：conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/main --channel https://repo.anaconda.com/pkgs/r"
+      warn "  方案 B：显式指定社区频道：CONDA_CHANNEL_ARGS='-c conda-forge --override-channels' make install"
+    fi
+    warn "conda 创建环境失败，最近 15 行日志："
+    tail -15 "$clog" | sed 's/^/    /' >&2
+    rm -f "$clog"
+    return 1
+  }
+
+  brew_install() {
+    command -v brew >/dev/null 2>&1 || return 1
     log "用 Homebrew 的 Python $PY_VER 创建 venv → $ENV_DIR"
     BREW_PY="$(brew --prefix "python@$PY_VER" 2>/dev/null || true)/bin/python$PY_VER"
     if [ ! -x "$BREW_PY" ]; then
-      brew install "python@$PY_VER"
+      brew install "python@$PY_VER" || return 1
       BREW_PY="$(brew --prefix "python@$PY_VER")/bin/python$PY_VER"
     fi
     "$BREW_PY" -m venv "$ENV_DIR"
-  else
-    die "需要 conda 或 Homebrew 来提供 Python ${PY_VER}。可先安装：brew install python@3.12"
+  }
+
+  MAKE_ENV_OK=0
+  if CONDA_BIN="$(find_conda)"; then
+    log "用 conda 创建 Python $PY_VER 环境 → $ENV_DIR"
+    if conda_install; then
+      MAKE_ENV_OK=1
+    else
+      warn "conda 失败，尝试回退到 Homebrew Python"
+      rm -rf "$ENV_DIR"
+    fi
   fi
+
+  if [ "$MAKE_ENV_OK" != "1" ]; then
+    if brew_install; then
+      MAKE_ENV_OK=1
+    fi
+  fi
+
+  [ "$MAKE_ENV_OK" = "1" ] || die "无法创建 Python $PY_VER 环境。请先执行 brew install python@3.12，或用 CONDA_CHANNEL_ARGS 指定可用的 conda 频道。"
 fi
 
 PY="$ENV_DIR/bin/python"

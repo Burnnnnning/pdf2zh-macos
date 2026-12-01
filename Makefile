@@ -10,7 +10,7 @@ help:
 	@echo "  make app            仅编译并安装 App 到 /Applications"
 	@echo "  make app-universal  编译 arm64 + x86_64 通用二进制并安装"
 	@echo "  make dmg            生成 dist/pdf2zh-$(VERSION).dmg"
-	@echo "  make env-export     导出离线 Python 环境包（约 300–400 MB，勿上传 GitHub）"
+	@echo "  make env-export     导出离线 Python 环境包（约 265 MB，勿上传 GitHub）"
 	@echo "  make env-import     从导出的环境包恢复（需指定 FILE=...）"
 	@echo "  make uninstall      卸载 App 与 CLI 软链（PURGE=1 连环境一起删）"
 	@echo "  make clean          清理 build/ 与 dist/"

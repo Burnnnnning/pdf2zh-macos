@@ -92,3 +92,47 @@ cd PDFMathTranslate
 ```
 
 之后源码在仓库目录，改动即时生效。
+
+## 12. `CondaToSNonInteractiveError: Terms of Service have not been accepted`
+
+新版 conda（≥ 25.x）对 Anaconda 官方频道加了服务条款确认，非交互安装会直接失败：
+
+```
+CondaToSNonInteractiveError: Terms of Service have not been accepted for the following channels:
+    - https://repo.anaconda.com/pkgs/main
+```
+
+`install.sh` 现在默认改用社区频道 `conda-forge`，不会再撞到这个错误。如果你确实要用官方频道：
+
+```bash
+conda tos accept --override-channels \
+  --channel https://repo.anaconda.com/pkgs/main \
+  --channel https://repo.anaconda.com/pkgs/r
+```
+
+或者显式指定频道后再装（走清华镜像时尤其有用）：
+
+```bash
+CONDA_CHANNEL_ARGS='-c https://mirrors.tuna.tsinghua.edu.cn/anaconda/pkgs/main --override-channels' make install
+```
+
+conda 失败时脚本会自动回退到 Homebrew 的 `python@3.12` 建 venv。
+
+## 13. 从 GitHub 下载后 App「已损坏」或「无法打开」
+
+项目是 ad-hoc 签名、未做 Apple 公证。浏览器下载会给 `.app` 打上 `com.apple.quarantine`，Gatekeeper 会拦截：
+
+```
+“pdf2zh”无法打开，因为 Apple 无法检查其是否包含恶意软件。
+```
+
+解决（任选）：
+
+```bash
+# 方式一：移除隔离属性
+xattr -dr com.apple.quarantine /Applications/pdf2zh.app
+
+# 方式二：右键点 App →「打开」→ 再点「打开」
+```
+
+自己用 `make install` 编译安装的 App 没有 quarantine 标记，不受影响。要给其他人分发时，正规做法是 Apple Developer ID 签名 + `notarytool` 公证（需付费账号）。

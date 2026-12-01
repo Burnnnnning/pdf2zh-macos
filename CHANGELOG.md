@@ -14,3 +14,5 @@
 - GitHub Actions：macOS runner 上编译并校验 App
 - 中英双语文档（README.md / README.en.md）
 - 修复 `make dmg` 时 build-app.sh 覆盖自身构建目录的问题（DEST==build 时只编译不安装）
+- 安装脚本默认使用社区频道 `conda-forge`，避开新版 conda 的 Anaconda 服务条款错误，并在 conda 失败时自动回退 Homebrew
+- 文档补充 Gatekeeper/quarantine 处理方式，校准体积数字（离线包 265 MB）
