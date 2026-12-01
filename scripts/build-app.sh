@@ -34,6 +34,13 @@ fi
 codesign --force --deep -s - "$APP" >/dev/null
 echo "==> 已签名（ad-hoc）"
 
+# 只编译不安装（make-dmg.sh 用 DEST=$ROOT/build 触发）
+mkdir -p "$DEST"
+if [ "$(cd "$DEST" && pwd -P)" = "$(cd "$BUILD" && pwd -P)" ]; then
+  echo "==> 仅在 build/ 编译，不安装"
+  exit 0
+fi
+
 # 先退出旧实例，避免覆盖正在运行的 App
 osascript -e 'quit app "pdf2zh"' >/dev/null 2>&1 || true
 sleep 1

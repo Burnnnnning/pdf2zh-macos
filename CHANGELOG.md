@@ -12,3 +12,5 @@
 - 依赖锁定：`pdf2zh 1.9.11`、`babeldoc 0.2.33`、`tencentcloud-sdk-python-tmt 3.0.1209`、`bitstring 4.4.0`
 - DMG 打包、离线环境导出/恢复、卸载脚本
 - GitHub Actions：macOS runner 上编译并校验 App
+- 中英双语文档（README.md / README.en.md）
+- 修复 `make dmg` 时 build-app.sh 覆盖自身构建目录的问题（DEST==build 时只编译不安装）

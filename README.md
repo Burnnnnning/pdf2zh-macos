@@ -1,5 +1,7 @@
 # pdf2zh for macOS
 
+[English](README.en.md) · **简体中文**
+
 把开源项目 [PDFMathTranslate](https://github.com/Byaidu/PDFMathTranslate)（命令 `pdf2zh`）封装成 **macOS 桌面应用**：双击图标，后台起服务，浏览器里直接拖一个 PDF 进去，几十秒后拿回保留原版式的中文译文。
 
 ![icon](app/icons/icon_1024.png)
@@ -136,7 +138,15 @@ pdf2zh-macos/
 ## 打包 DMG
 
 ```bash
-make dmg          # → dist/pdf2zh-1.9.11.dmg
+make dmg          # → dist/pdf2zh-1.9.11.dmg（约 200 KB）
+```
+
+挂载后的内容：
+
+```
+pdf2zh-1.9.11.dmg
+├── pdf2zh.app            ← 双击安装
+└── Applications -> /Applications
 ```
 
 > DMG 里只有 App 外壳。目标机器仍需 `make install` 准备 Python 环境，或使用下节的离线环境包。
