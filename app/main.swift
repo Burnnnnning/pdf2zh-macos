@@ -105,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let binary = envBinary()
         guard FileManager.default.isExecutableFile(atPath: binary) else {
             alert("找不到运行环境",
-                  "未找到 \(binary)。\n请先安装 pdf2zh 的 Python 环境（详见 ~/pdf2zh-test/README.md）。")
+                  "未找到 \(binary)。\n请在项目目录执行 make install 准备 Python 环境（见 README）。")
             NSApp.terminate(nil)
             return
         }
