@@ -124,10 +124,11 @@ pdf2zh-macos/
 │   ├── main.swift            # entire launcher (~200 lines)
 │   ├── Info.plist
 │   ├── AppIcon.icns
-│   └── icons/icon_1024.png
+│   └── icons/                # icon_source.webp, make_icon.py, icon_1024.png
 ├── scripts/
 │   ├── install.sh            # env + app
 │   ├── build-app.sh          # compile, sign, install
+│   ├── make-icon.sh          # regenerate icons (make icon)
 │   ├── make-dmg.sh
 │   ├── export-env.sh / import-env.sh
 │   └── uninstall.sh

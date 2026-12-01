@@ -123,11 +123,12 @@ pdf2zh-macos/
 ├── app/
 │   ├── main.swift            # 启动器全部逻辑（约 200 行）
 │   ├── Info.plist            # Bundle 定义
-│   ├── AppIcon.icns          # 图标
-│   └── icons/icon_1024.png   # 图标源图
+│   ├── AppIcon.icns          # 由 icons/ 生成的图标
+│   └── icons/                # icon_source.webp、make_icon.py、icon_1024.png
 ├── scripts/
 │   ├── install.sh            # 一键：环境 + App
 │   ├── build-app.sh          # 编译、签名、安装 App
+│   ├── make-icon.sh          # 重新生成图标（make icon）
 │   ├── make-dmg.sh           # 生成 .dmg
 │   ├── export-env.sh         # 导出离线环境 tar.zst
 │   ├── import-env.sh         # 恢复离线环境
