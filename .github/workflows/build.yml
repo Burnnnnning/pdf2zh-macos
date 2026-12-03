@@ -29,7 +29,17 @@ jobs:
           test -x "$APP/Contents/MacOS/pdf2zh"
           codesign -dv "$APP" 2>&1 | head -5
           file "$APP/Contents/MacOS/pdf2zh"
+          MIN_MACOS=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")
+          test "$(xcrun vtool -show-build "$APP/Contents/MacOS/pdf2zh" | awk '$1 == "minos" {print $2}')" = "$MIN_MACOS"
+          test -f "$APP/Contents/Resources/launch_gui.py"
+          bash -n "$APP/Contents/Resources/import-env.sh"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist"
+
+      - name: 打包轻量 DMG
+        run: |
+          ./scripts/make-dmg.sh
+          ls -la dist/*.dmg
+          hdiutil verify dist/pdf2zh-*.dmg
 
       - name: 上传 artifact
         uses: actions/upload-artifact@v4

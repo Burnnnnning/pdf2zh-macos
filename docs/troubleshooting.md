@@ -4,13 +4,7 @@
 
 **原因**：pdf2zh 的 `gui.py` 里 `demo.launch(inbrowser=True)` 会让 gradio 自己打开一次浏览器，App 又打开一次。
 
-**本仓库的处理**：`app/main.swift` 在启动子进程时注入 `BROWSER=/usr/bin/true`。Python 的 `webbrowser` 优先读取该变量，于是 gradio 那次「打开浏览器」变成执行 `/usr/bin/true` 的空操作。
-
-验证子进程环境：
-
-```bash
-ps eww -p "$(pgrep -f 'venvs/pdf2zh/bin/pdf2zh' | head -1)" | tr ' ' '\n' | grep '^BROWSER='
-```
+**本仓库的处理**：桌面入口 `app/launch_gui.py` 显式关闭 `inbrowser`，只由 Swift 启动器在服务就绪后打开浏览器。
 
 不要改成直接删 `NSWorkspace.open`：那样在服务已就绪但浏览器没自动弹出时用户会以为没反应。
 
@@ -49,10 +43,10 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 
 ```bash
 lsof -nP -iTCP:7860 -sTCP:LISTEN
-pgrep -fl 'pdf2zh -i'
+pgrep -fl 'launch_gui.py|pdf2zh -i'
 ```
 
-App 只认 7860。若被其他程序占用，先释放端口，或在 `main.swift` 里同时改 `appPort` 与 `guiURL`（以及 gradio 的 `--serverport`）。
+App 会确认端口上的服务是桌面版 pdf2zh。若被其他程序占用，先释放端口，再在菜单栏选择「重启服务」。如需自行构建使用其他端口，在 `app/main.swift` 中修改 `appPort`。
 
 ## 7. 日志里一直有 `not in git repo`
 
@@ -69,7 +63,7 @@ pdf2zh 启动时检测自身是否处于 git 仓库，不是错误，忽略即�
 
 ## 9. 启动时弹「是否允许接受传入网络连接」
 
-gradio 绑定 `0.0.0.0:7860`，macOS 防火墙会询问。仅本机使用可「拒绝」，不影响浏览器访问 `localhost`。
+重新构建的桌面版只监听 `127.0.0.1:7860`，不开启 Gradio 分享。若仍看到提示，请检查是否开着旧版 App 或从终端直接运行了上游 `pdf2zh -i`。
 
 ## 10. Intel Mac 上运行
 
@@ -116,9 +110,41 @@ conda tos accept --override-channels \
 CONDA_CHANNEL_ARGS='-c https://mirrors.tuna.tsinghua.edu.cn/anaconda/pkgs/main --override-channels' make install
 ```
 
-conda 失败时脚本会自动回退到 Homebrew 的 `python@3.12` 建 venv。
+conda 失败时脚本会自动回退到 Homebrew 的 `python@3.12` 建 venv。这个 venv 可在本机使用，但离线导出只支持自带 Python 的 conda 环境。
 
-## 13. 从 GitHub 下载后 App「已损坏」或「无法打开」
+## 13. 安装后提示「未找到 pdf2zh 运行环境」
+
+**现象**：双击 App 弹出「未找到 pdf2zh 运行环境」（或「找不到运行环境」），点掉后 App 直接退出，`localhost:7860` 也打不开。
+
+**原因**：App 用 `~/.venvs/pdf2zh/bin/python` 启动 pdf2zh 引擎。轻量版 DMG 只包含启动器，不包含运行环境。
+
+**解决**（任选其一）：
+
+```bash
+# 1) 自包含版：拖进 /Applications，首次双击点「安装」，10–30 秒解包完成
+# 2) 已有环境包：直接调 App 的无界面安装入口
+/Applications/pdf2zh.app/Contents/MacOS/pdf2zh \
+  --install-env dist/pdf2zh-env-arm64-py312.tar.gz
+
+# 3) 源码安装
+make install
+./scripts/import-env.sh dist/pdf2zh-env-arm64-py312.tar.gz
+```
+
+也可以在有环境包的机器上先启动 App，弹窗里点「选择环境包…」直接选那个 `.tar.gz`。
+
+环境包里的 `bin/*` shebang 写死了导出机的绝对路径，导入/安装时会自动改写成本机路径，所以新 Mac 的用户名和旧机器不同也没关系。
+
+**验证**：
+
+```bash
+ls -l ~/.venvs/pdf2zh/bin/pdf2zh
+lsof -nP -iTCP:7860 -sTCP:LISTEN
+```
+
+**注意**：`PDF2ZH_ENV_DIR` 可以改环境目录，但 conda 环境的脚本 shebang 写死了绝对路径，换目录后 `bin/pdf2zh` 会指向不存在的解释器，所以默认路径别改。
+
+## 14. 从 GitHub 下载后 App「已损坏」或「无法打开」
 
 项目是 ad-hoc 签名、未做 Apple 公证。浏览器下载会给 `.app` 打上 `com.apple.quarantine`，Gatekeeper 会拦截：
 

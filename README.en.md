@@ -13,10 +13,11 @@ A native macOS wrapper around [PDFMathTranslate](https://github.com/Byaidu/PDFMa
 - **Double-click to run** — the app starts the local Gradio service, waits until it is ready, then opens the UI
 - **Menu bar controls** —「译」→ open UI / view log / restart service / quit
 - **Single instance & clean exit** — Cmd+Q terminates the background service and frees port 7860
-- **No duplicate tabs** — gradio's built-in `inbrowser=True` is neutralized (see [troubleshooting](docs/troubleshooting.md))
+- **Local-only UI** — the desktop service listens on `127.0.0.1`, does not enable Gradio sharing, and leaves opening the browser to the app
 - **CLI still works** — `pdf2zh input.pdf -s bing -lo zh -o out`
 - **Reproducible** — PDFMathTranslate 1.9.11 with two pinned downgrades and a full `pip freeze`
-- **Distributable** — `make dmg`, plus offline environment export/import
+- **Self-contained installer** — `make dmg-full` embeds the 900 MB runtime in the app; first launch unpacks it (~15 s) and starts the UI. No terminal, no PyPI
+- **Distributable** — `make dmg` (app shell only), plus offline environment export/import
 
 ## Screenshot
 
@@ -30,7 +31,7 @@ Outputs: `*-mono.pdf` (translated only) and `*-dual.pdf` (bilingual).
 
 | Item | Requirement |
 |---|---|
-| macOS | 12 Monterey or newer |
+| macOS | Default full DMG: macOS 15 Sequoia or newer. The lightweight launcher targets macOS 12, but needs a compatible runtime. |
 | Chip | Apple Silicon (arm64); Intel via `make app-universal` |
 | Build tools | `xcode-select --install` |
 | Python | 3.12 (provided by conda or Homebrew; **3.13+ is not supported**) |
@@ -46,6 +47,15 @@ make install      # Python 3.12 env + dependencies + build & install the app
 ```
 
 `/Applications/pdf2zh.app` appears when done. Logs: `~/Library/Logs/pdf2zh/pdf2zh.log`.
+
+**Just want the app, not a dev environment?** Use a self-contained DMG (`make dmg-full`, or the Releases page):
+
+```
+pdf2zh-1.9.11-full.dmg
+└── pdf2zh.app   ← drag to /Applications; the 900 MB runtime is inside
+```
+
+First launch asks to install the runtime, unpacks it to `~/.venvs/pdf2zh` (~15 s), then opens the UI. No terminal, no PyPI.
 
 Behind a slow network, point pip at a mirror (the installer honours `PIP_INDEX_URL`):
 
@@ -73,6 +83,41 @@ Uninstall:
 ./scripts/uninstall.sh --purge    # also delete ~/.venvs/pdf2zh and caches
 ```
 
+## Installing on a new Mac
+
+**1. Just ship the DMG (recommended)**
+
+Build it once on the old machine:
+
+```bash
+make env-export && make dmg-full
+# → dist/pdf2zh-1.9.11-full.dmg, copy it over with AirDrop / USB / network share
+```
+
+On the new Mac: mount the DMG → drag `pdf2zh.app` to `/Applications` → open it (ad-hoc signed, Gatekeeper needs one approval, see below) → click **Install** → ~15 s later the UI opens by itself.
+
+The runtime lands in the new machine's `~/.venvs/pdf2zh`. **A different username is fine** — absolute paths baked into the environment are rewritten to the local path during install.
+
+**2. Copy the whole project**
+
+```bash
+cd pdf2zh-macos
+./scripts/import-env.sh dist/pdf2zh-env-arm64-py312.tar.gz   # restore the runtime (~1 min, first run compiles bytecode)
+make app                                                      # build + install the app (needs xcode-select --install)
+```
+
+No Xcode CLT? Skip the build and use the app from the DMG.
+
+**3. Install from scratch (needs network)**
+
+```bash
+make install     # Python 3.12 env + dependencies + app, ~1.2 GB download
+```
+
+> The runtime archive is **Apple Silicon (arm64)** only; Intel Macs need `make env-export` on that machine.
+> The first translation still downloads ~85 MB of ONNX models/fonts into `~/.cache/babeldoc`.
+> The first launch compiles Python bytecode and takes ~1 minute; later cold starts are under 5 seconds.
+
 ## Usage
 
 > **Downloaded the DMG from GitHub and macOS refuses to open it?** The app is ad-hoc signed and not notarized, so a browser download carries the quarantine flag and Gatekeeper blocks it.
@@ -84,7 +129,7 @@ Uninstall:
 
 ### GUI
 
-Double-click the app → browser opens <http://localhost:7860> → pick a file, languages, and translation service.
+Double-click the app → browser opens <http://127.0.0.1:7860> → pick a file, languages, and translation service.
 
 ### CLI
 
@@ -112,15 +157,15 @@ Other services: `google` `zhipu` `silicon` `gemini` `deepl` `ollama` `openailike
 │  /Applications/pdf2zh.app                                    │
 │  └── Contents/MacOS/pdf2zh   ← Swift launcher (app/main.swift)
 │        · probe 127.0.0.1:7860                                │
-│        · not ready → spawn python service (BROWSER=/usr/bin/true)
+│        · port free → start the Python service               │
 │        · ready → open the page via NSWorkspace                │
 │        · menu bar: UI / log / restart / quit (kills child)    │
 └──────────────────────────┬───────────────────────────────────┘
                            │ spawn
 ┌──────────────────────────▼───────────────────────────────────┐
 │  ~/.venvs/pdf2zh  (Python 3.12)                              │
-│  └── bin/pdf2zh -i → site-packages/pdf2zh/gui.py             │
-│        · Gradio 5.35 UI on :7860                             │
+│  └── bin/python → bundled launch_gui.py → pdf2zh/gui.py      │
+│        · Gradio 5.35 UI on 127.0.0.1:7860                   │
 │        · babeldoc 0.2.33: parsing / ONNX layout / reflow     │
 │        · translators: bing / google / deepseek / openai / …   │
 └──────────────────────────────────────────────────────────────┘
@@ -128,20 +173,22 @@ Other services: `google` `zhipu` `silicon` `gemini` `deepl` `ollama` `openailike
 
 Three layers: **App shell** (Swift, process + window lifecycle only) → **Python entry point** (pip-installed pdf2zh) → **BabelDOC engine** (layout analysis and PDF rewriting).
 
+A self-contained DMG additionally carries `pdf2zh-env-*.tar.gz` in `Contents/Resources/`: when `~/.venvs/pdf2zh` is missing the launcher unpacks it first, so "drag to /Applications" is the whole installation.
+
 ## Layout
 
 ```
 pdf2zh-macos/
 ├── app/
-│   ├── main.swift            # entire launcher (~200 lines)
+│   ├── main.swift            # entire launcher (~330 lines, incl. first-run runtime install)
 │   ├── Info.plist
 │   ├── AppIcon.icns
 │   └── icons/                # icon_source.webp, make_icon.py, icon_1024.png
 ├── scripts/
 │   ├── install.sh            # env + app
-│   ├── build-app.sh          # compile, sign, install
+│   ├── build-app.sh          # compile, sign, install (WITH_ENV=1 embeds the runtime)
 │   ├── make-icon.sh          # regenerate icons (make icon)
-│   ├── make-dmg.sh
+│   ├── make-dmg.sh           # light DMG, or --with-env for a self-contained one
 │   ├── export-env.sh / import-env.sh
 │   └── uninstall.sh
 ├── engine/
@@ -158,11 +205,25 @@ pdf2zh-macos/
 
 ## Building a DMG
 
-```bash
-make dmg          # → dist/pdf2zh-1.9.11.dmg
+| Command | Artifact | Contents | Target machine |
+|---|---|---|---|
+| `make dmg-full` | `dist/pdf2zh-1.9.11-full.dmg` (~280 MB) | app + embedded `pdf2zh-env-*.tar.gz` | drag to /Applications, first launch installs the runtime |
+| `make dmg` | `dist/pdf2zh-1.9.11.dmg` (~1 MB) | app shell only | needs `make install` first |
+
+Both mount with the same layout:
+
+```
+pdf2zh-1.9.11-full.dmg
+├── pdf2zh.app            ← drag to /Applications
+└── Applications -> /Applications
 ```
 
-The DMG contains the app shell only. Target machines still need `make install` (or the offline environment package below).
+How the full build works: the runtime archive sits in `pdf2zh.app/Contents/Resources/`. If the runtime is missing, the launcher asks for confirmation, unpacks and verifies it, then starts the service. The default gzip archive can be unpacked with the macOS `tar`.
+
+> The full DMG is too large for the git repo (100 MB per-file limit) - ship it via Releases or an internal share.
+> Run `make env-export` first, or point `ENV_PACK=/path/to/env.tar.gz` at another archive (its `.sha256` is verified).
+> The full DMG defaults to a macOS 15.0 minimum for the bundled native libraries. When providing a different `ENV_PACK`, set `RUNTIME_MIN_MACOS` to that runtime's actual requirement if it differs.
+> Intel Macs: `UNIVERSAL=1` only changes the binary architecture; the runtime archive stays arm64. Export an x86_64 runtime on an Intel machine and point `ENV_PACK=` at it.
 
 ### Do I need code signing / notarization for GitHub?
 
@@ -177,14 +238,26 @@ The DMG contains the app shell only. Target machines still need `make install` (
 Notarization costs: Apple Developer Program **$99/year**, a Developer ID Application certificate, hardened runtime + timestamp, `xcrun notarytool submit --wait`, then `xcrun stapler staple`.
 Certificates and Apple ID credentials are private, so this repo ships **no notarization pipeline** (you can add one in CI with secrets).
 
-A truly standalone build would have to embed the Python interpreter, site-packages, and models inside the bundle and handle signing/notarization — out of scope here.
+The "self-contained" build (`make dmg-full`) embeds the runtime archive in the bundle and unpacks it on first launch; it is still ad-hoc signed, so zero-prompt launches still require Developer ID + notarization.
 
 ## Offline environment
 
 ```bash
-make env-export   # → dist/pdf2zh-env-macos-arm64-py312.tar.zst (~265 MB, gitignored)
-make env-import   # restore on another Mac of the same architecture
+make env-export   # → dist/pdf2zh-env-arm64-py312.tar.gz (~290 MB, gitignored)
+./scripts/export-env.sh --zstd   # optional; the target needs zstd if its tar does not support it
+make env-import   # restore on another Mac of the same architecture (FILE=... to pick the archive)
 ```
+
+Export requires a conda environment with its own Python 3.12. A Homebrew `venv` works locally but cannot be exported as a portable offline runtime.
+
+This archive is what `make dmg-full` embeds. If import fails, the installer keeps or restores the previous runtime. You can also install it headlessly from the app (scripts, CI, remote provisioning):
+
+```bash
+/Applications/pdf2zh.app/Contents/MacOS/pdf2zh \
+  --install-env /Volumes/pdf2zh/pdf2zh-env-arm64-py312.tar.gz
+```
+
+`PDF2ZH_ENV_DIR` overrides the environment directory (default `~/.venvs/pdf2zh`) for both the app and the command above.
 
 **Do not push this archive to GitHub** (100 MB per-file limit; the repo would become unclonable). It is a local backup / intranet distribution artifact.
 
@@ -202,11 +275,11 @@ make env-import   # restore on another Mac of the same architecture
 
 ## Troubleshooting
 
-See [docs/troubleshooting.md](docs/troubleshooting.md) (Chinese): duplicate tabs, port conflicts, HTTP 429, missing output directory, `not in git repo` log noise, firewall prompt, Intel build, patch workflow.
+See [docs/troubleshooting.md](docs/troubleshooting.md) (Chinese): "runtime not found" after install, duplicate tabs, port conflicts, HTTP 429, missing output directory, `not in git repo` log noise, firewall prompt, Intel build, patch workflow.
 
 ## Known limitations
 
-- The app depends on the local `~/.venvs/pdf2zh`; it is not a self-contained bundle
+- The runtime still lands in `~/.venvs/pdf2zh` (conda scripts use absolute-path shebangs), so this is not a truly portable app; moving machines or paths means reinstalling the runtime
 - First translation requires downloading ~85 MB of models/fonts into `~/.cache/babeldoc`
 - Free services are provided by upstream and can be slow or rate-limited
 - `make app-universal` produces a verified `x86_64 + arm64` binary, but it has not been run on real Intel hardware
@@ -215,10 +288,13 @@ See [docs/troubleshooting.md](docs/troubleshooting.md) (Chinese): duplicate tabs
 
 | Metric | Result |
 |---|---|
-| Cold start to usable UI | ~5 s (models cached) |
+| First-run runtime install (unpacking 900 MB) | ~10 s |
+| First launch after install | ~60 s (Python bytecode compiled once) |
+| Later cold starts | ~5 s (models and bytecode cached) |
 | One-page EN→ZH translation | ~12 s (bing) |
 | Port release after quit | immediate, no orphan process |
-| Environment size | 1.0 GB (265 MB compressed) |
+| Environment size | 1.0 GB (288 MB gzipped) |
+| Self-contained DMG size | ~280 MB |
 
 ## Credits
 
